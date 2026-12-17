@@ -3,7 +3,9 @@ const ctx = canvas.getContext('2d');
 const button = document.querySelector('#play');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playing = !reduced;
-let time = reduced ? 14.3 : 0;
+const completeAt = points.reduce((end,p) => Math.max(end,p.start+p.duration),0);
+const cycle = completeAt + 10;
+let time = reduced ? completeAt : 0;
 let angle = 0;
 let width, height, unit;
 
@@ -96,10 +98,15 @@ canvas.onpointermove = e => {
 };
 canvas.onlostpointercapture = () => pointerX = null;
 
+function advance(seconds) {
+  time = (time + seconds) % cycle;
+  if (pointerX === null) angle = (angle + seconds*tau/60) % tau;
+}
+
 let frame, last;
 function animate(now) {
   if (now-last >= 1000/30) {
-    time += (now-last)/1000;
+    advance((now-last)/1000);
     last = now;
     draw();
   }

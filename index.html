@@ -11,14 +11,23 @@
   nav { position:fixed; top:12px; right:12px; display:flex; gap:8px }
   button { border:1px solid #ffffff38; border-radius:50%; background:#080808bb;
            width:42px; height:42px; color:#eee; cursor:pointer }
+  #music[aria-pressed="true"] { color:#ffcb53; border-color:currentColor; background:#30240d }
+  #music[aria-pressed="true"] line { display:none }
   button:hover, button:focus-visible { color:#ffcb53; border-color:currentColor }
   svg { width:18px; vertical-align:middle; fill:currentColor }
 </style>
 <canvas aria-label="Árbol navideño en caracteres de colores. Arrastra para girarlo."></canvas>
 <nav aria-label="Animación">
+  <button id="music" aria-label="Música" aria-pressed="false" title="Encender música">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 5L21 2V17a4 3 0 1 1-2-2.6V7l-9 2v10a4 3 0 1 1-2-2.6Z"/>
+      <line x1="2" y1="2" x2="22" y2="22" stroke="currentColor" stroke-width="2"/>
+    </svg>
+  </button>
   <button id="replay" aria-label="Reiniciar" title="Reiniciar"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   <button id="play"><svg viewBox="0 0 18 18"><path/></svg></button>
 </nav>
+<script src="musica.js"></script>
 <script src="modelo.js"></script>
 <script src="arbol.js"></script>
 </html>

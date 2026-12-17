@@ -17,6 +17,19 @@ with sync_playwright() as api:
         canvas = page.locator('canvas')
         assert canvas.evaluate("""c => c.getContext('2d').getImageData(
           c.width/2-50,c.height*.5,100,100).data.filter((v,i)=>i%4===3 && v>80).length > 100""")
+        music = page.get_by_role("button", name="Música")
+        expect(music).to_have_attribute("aria-pressed", "false")
+        music.click()
+        expect(music).to_have_attribute("aria-pressed", "true")
+        page.wait_for_function("audio.state === 'running' && audio.currentTime > .1")
+        assert page.evaluate("""song.loop && !playing &&
+            song.buffer.getChannelData(0).some(sample => Math.abs(sample) > .05)""")
+        music.click()
+        expect(music).to_have_attribute("aria-pressed", "false")
+        assert page.evaluate("audio.state === 'suspended'")
+        music.click()
+        expect(music).to_have_attribute("aria-pressed", "true")
+        assert page.evaluate("audio.state === 'running'")
         initial = canvas.evaluate('c => c.toDataURL()')
         page.mouse.move(width/2, height/2)
         page.mouse.down()
@@ -24,7 +37,7 @@ with sync_playwright() as api:
         page.mouse.up()
         assert initial != canvas.evaluate('c => c.toDataURL()')
         page.get_by_role('button', name='Reproducir').click()
-        page.wait_for_function("time > 14.4", timeout=5000)
+        page.wait_for_function("time > completeAt + .1", timeout=5000)
         page.get_by_role('button', name='Pausar').click()
         paused = canvas.evaluate('c => c.toDataURL()')
         page.wait_for_timeout(150)
@@ -44,6 +57,16 @@ with sync_playwright() as api:
         assert 4 in stages[3] and 6 not in stages[3]
         assert 6 in stages[4] and 5 in stages[4]
         assert {7,8,9}.issubset(stages[5])
+        assert page.evaluate("""() => {
+            time = completeAt;
+            angle = 0;
+            advance(9.99);
+            if (time < completeAt || Math.abs(angle - tau*9.99/60) > 1e-6) return false;
+            advance(.02);
+            if (Math.abs(time-.01) > 1e-6) return false;
+            advance(cycle);
+            return Math.abs(time-.01) < 1e-6 && audio.state === 'running';
+        }""")
         assert not errors, errors
         print(f'OK {width}x{height}')
         page.close()
