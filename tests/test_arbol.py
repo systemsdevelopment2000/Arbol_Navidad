@@ -7,7 +7,7 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), SimpleHTTPRequestHandler)
 Thread(target=server.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as api:
-    browser = api.chromium.launch(executable_path=which('google-chrome') or which('chromium'))
+    browser = api.chromium.launch(executable_path=which('google-chrome') or which('chromium') or which('chrome'))
     for width, height in [(390, 844), (1280, 720)]:
         page = browser.new_page(viewport=dict(width=width, height=height), reduced_motion="reduce")
         errors = []
@@ -60,13 +60,34 @@ with sync_playwright() as api:
         assert page.evaluate("""() => {
             time = completeAt;
             angle = 0;
-            advance(9.99);
-            if (time < completeAt || Math.abs(angle - tau*9.99/60) > 1e-6) return false;
+            advance(6.99);
+            if (time < completeAt || Math.abs(angle - tau*6.99/60) > 1e-6) return false;
             advance(.02);
+            for (let i=1; i<scenes.length; i++) {
+                draw();
+                if (current !== i || locate().opacity > .01) return false;
+                advance(.59);
+                if (Math.abs(locate().opacity-.5) > .001) return false;
+                advance(2);
+                draw();
+                if (locate().opacity !== 1 || !canvas.getAttribute('aria-label').includes(scenes[i][0])) return false;
+                const pixels = ctx.getImageData(0,0,width,height).data;
+                if (!pixels.some((v,j) => j%4===3 && v>180)) return false;
+                advance(scenes[i][1]-3.2);
+                if (Math.abs(locate().opacity-.5) > .001) return false;
+                advance(.61);
+            }
             if (Math.abs(time-.01) > 1e-6) return false;
             advance(cycle);
             return Math.abs(time-.01) < 1e-6 && audio.state === 'running';
         }""")
+        page.evaluate("draw()")
+        for scene in [1, 2, 3, 4, 0]:
+            page.get_by_role("button", name="Siguiente escena").click()
+            assert page.evaluate("current") == scene
+            assert page.evaluate("!playing && locate().opacity === 1")
+        page.evaluate("time = completeAt + 16; draw()")
+        assert page.evaluate("current === 1 && locate().local >= 6")
         assert not errors, errors
         print(f'OK {width}x{height}')
         page.close()

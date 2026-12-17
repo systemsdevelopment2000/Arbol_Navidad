@@ -1,8 +1,12 @@
 # Árbol de Navidad
 
-Abre `index.html` en un navegador moderno. La escena se construye en unos 14 segundos con JavaScript y Canvas, sin dependencias ni archivos de video. El árbol gira una vuelta por minuto y vuelve a formarse 10 segundos después de aparecer el último adorno. Usa Reiniciar para volver al principio. Arrastra el árbol para girarlo y usa el botón superior para pausar o reanudar. Si el sistema solicita movimiento reducido, la escena empieza completa y en pausa.
+Abre `index.html` en un navegador moderno. El árbol ASCII 3D se forma en unos 14 segundos y gira una vuelta por minuto. Después viene la cuenta regresiva del 5 al 1 sobre la ciudad, con fuegos artificiales para recibir 2027. Le siguen la galleta de jengibre que baila, San Nicolás saludando y dos renos saltando. Cada escena se desvanece a negro y la secuencia vuelve al árbol.
 
-Pulsa la nota musical para escuchar «Cascabeles» en bucle. El botón se ilumina en dorado mientras suena. Vuelve a pulsarlo para silenciar la música. El sonido empieza apagado y se controla independientemente de la animación.
+Arrastra el árbol para girarlo. Los botones permiten reiniciar, pasar a la siguiente escena y pausar o reanudar. Si el sistema solicita movimiento reducido, se muestra el árbol completo en pausa. En pausa puedes avanzar de escena sin activar el movimiento.
+
+Pulsa la nota musical para escuchar «Cascabeles» y «Noche de paz» en bucle con sonido de campanas. El botón se ilumina en dorado mientras suena. La música empieza apagada y es independiente de la animación.
+
+Este proyecto es independiente. El navegador dibuja las escenas con Canvas y sintetiza la música con Web Audio, sin servicios externos ni archivos multimedia.
 
 ![Vista de la escena final](arbol.png)
 
@@ -13,6 +17,7 @@ Para servirlo desde Windows, ejecuta `py -m http.server 3000 --bind 127.0.0.1` e
 GitHub Actions comprueba la sintaxis y prueba la secuencia, el giro y la reproducción en dos tamaños de pantalla. Para repetir las pruebas desde la raíz con Node.js, Python y Chrome o Chromium en el PATH:
 
 ```sh
+node --check escenas.js
 node --check modelo.js
 node --check arbol.js
 node --check musica.js

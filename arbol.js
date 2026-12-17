@@ -4,7 +4,25 @@ const button = document.querySelector('#play');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playing = !reduced;
 const completeAt = points.reduce((end,p) => Math.max(end,p.start+p.duration),0);
-const cycle = completeAt + 10;
+const scenes = [
+  ['Árbol de Navidad. Arrastra para girarlo.', completeAt+7, tree],
+  ['Cuenta regresiva y fuegos artificiales de 2027', 16, city],
+  ['Galleta de jengibre bailando', 9, ginger],
+  ['San Nicolás saludando', 10, santa],
+  ['Renos saltando en la nieve', 10, deer]
+];
+const cycle = scenes.reduce((sum,scene) => sum+scene[1],0);
+let current = 0;
+function locate() {
+  let local = time;
+  current = 0;
+  while (current < scenes.length-1 && local >= scenes[current][1]) {
+    local -= scenes[current++][1];
+  }
+  const [name,duration,render] = scenes[current];
+  const f = Math.max(0,Math.min(1,(local-(current ? 0 : 1))/1.2,(duration-local)/1.2));
+  return {name,render,local,opacity:f*f*(3-2*f)};
+}
 let time = reduced ? completeAt : 0;
 let angle = 0;
 let width, height, unit;
@@ -34,6 +52,20 @@ const snow = Array.from({length:280}, () => [random(), random(), .02+.05*random(
 
 function draw() {
   ctx.clearRect(0,0,width,height);
+  const {name,render,local,opacity} = locate();
+  canvas.setAttribute('aria-label',name);
+  canvas.style.cursor = current ? 'default' : '';
+  ctx.save();
+  // El fundido se aplica al cuadro compuesto para conservar las oclusiones.
+  render(local);
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = 'rgba(0,0,0,'+opacity+')';
+  ctx.fillRect(0,0,width,height);
+  ctx.restore();
+}
+function flakes() {
   const cell = unit/32;
   for (const [x,y,speed] of snow) {
     const size = cell*(.8+speed*12);
@@ -41,6 +73,10 @@ function draw() {
                   (y+speed*time)%1*height,size,size*1.5);
   }
 
+}
+function tree() {
+  flakes();
+  const cell = unit/32;
   // Proyección ortográfica inclinada con una profundidad por celda ASCII.
   const sin = Math.sin(angle), cos = Math.cos(angle);
   depth.fill(-Infinity);
@@ -87,6 +123,7 @@ function resize() {
 
 let pointerX = null;
 canvas.onpointerdown = e => {
+  if (current) return;
   canvas.setPointerCapture(e.pointerId);
   pointerX = e.clientX;
 };
@@ -129,6 +166,14 @@ document.querySelector('#replay').onclick = () => {
   playing = true;
   draw();
   updatePlayback();
+};
+document.querySelector('#next').onclick = () => {
+  const next = (current+1)%scenes.length;
+  time = scenes.slice(0,next).reduce((sum,s) => sum+s[1],0);
+  time += playing ? 0 : next ? 2 : completeAt;
+  angle = 0;
+  last = performance.now();
+  draw();
 };
 window.addEventListener('resize',resize);
 resize();
