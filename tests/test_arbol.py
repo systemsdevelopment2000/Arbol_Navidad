@@ -86,6 +86,29 @@ with sync_playwright() as api:
             page.get_by_role("button", name="Siguiente escena").click()
             assert page.evaluate("current") == scene
             assert page.evaluate("!playing && locate().opacity === 1")
+            if scene >= 2:
+                assert page.evaluate("""() => {
+                    const saved = time;
+                    const samples = [0, 1.7, 3.6, 8].map(t => {
+                        time = saved - 8 + t;
+                        draw();
+                        return {
+                            count: depth.filter(d => d > -Infinity).length,
+                            gold: colors.some((v,i) => v === 4 && depth[i] > -Infinity)
+                        };
+                    });
+                    time = saved;
+                    draw();
+                    return samples[0].count === 0 && samples[1].count > 0 &&
+                        samples[1].count < samples[2].count && !samples[2].gold && samples[3].gold &&
+                        chars.some(c => c === 8) && chars.some(c => c === 5);
+                }""")
+                front = canvas.evaluate('c => c.toDataURL()')
+                page.mouse.move(width/2, height/2)
+                page.mouse.down()
+                page.mouse.move(width*.75, height/2)
+                page.mouse.up()
+                assert front != canvas.evaluate('c => c.toDataURL()')
         page.evaluate("time = completeAt + 16; draw()")
         assert page.evaluate("current === 1 && locate().local >= 6")
         assert not errors, errors

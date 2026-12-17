@@ -46,11 +46,14 @@ for (let i=0; i<1900; i++) {
           shade*(.6+.45*k),1.1+t*2+.16*random());
   }
 }
+const snowStart = points.length;
 for (let i=0; i<21000; i++) {
   const a = tau*random();
   const r = 1.99*Math.sqrt(random());
   point(r*Math.cos(a),.025*random(),r*Math.sin(a),3,.5+random()*.44,2.87+.22*r);
 }
+
+const ground = points.slice(snowStart);
 
 // Estrella de cinco puntas formada por diez triángulos.
 for (let i=0; i<10; i++) {

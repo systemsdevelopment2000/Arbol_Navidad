@@ -7,9 +7,9 @@ const completeAt = points.reduce((end,p) => Math.max(end,p.start+p.duration),0);
 const scenes = [
   ['Árbol de Navidad. Arrastra para girarlo.', completeAt+7, tree],
   ['Cuenta regresiva y fuegos artificiales de 2027', 16, city],
-  ['Galleta de jengibre bailando', 9, ginger],
-  ['San Nicolás saludando', 10, santa],
-  ['Renos saltando en la nieve', 10, deer]
+  ['Galleta de jengibre bailando', 14, ginger],
+  ['San Nicolás saludando', 14, santa],
+  ['Renos saltando en la nieve', 14, deer]
 ];
 const cycle = scenes.reduce((sum,scene) => sum+scene[1],0);
 let current = 0;
@@ -52,12 +52,15 @@ const snow = Array.from({length:280}, () => [random(), random(), .02+.05*random(
 
 function draw() {
   ctx.clearRect(0,0,width,height);
+  const previous = current;
   const {name,render,local,opacity} = locate();
+  if (previous !== current) turn = 0;
   canvas.setAttribute('aria-label',name);
-  canvas.style.cursor = current ? 'default' : '';
+  canvas.style.cursor = render === city ? 'default' : '';
   ctx.save();
   // El fundido se aplica al cuadro compuesto para conservar las oclusiones.
-  render(local);
+  if (Array.isArray(render)) character(render,local);
+  else render(local);
   ctx.restore();
   ctx.save();
   ctx.globalCompositeOperation = 'destination-in';
@@ -76,31 +79,61 @@ function flakes() {
 }
 function tree() {
   flakes();
-  const cell = unit/32;
-  // Proyección ortográfica inclinada con una profundidad por celda ASCII.
-  const sin = Math.sin(angle), cos = Math.cos(angle);
   depth.fill(-Infinity);
-  for (const p of points) {
-    if (p.start>time) continue;
+  project(points,time,angle,.27,32,82);
+  paintCells();
+}
+
+let turn = 0;
+function character(parts,t) {
+  flakes();
+  depth.fill(-Infinity);
+  const yaw = turn + .47*Math.sin(t*.92);
+  project(ground,t+2.55,yaw);
+  for (const part of parts) {
+    if (t < part.start) continue;
+    const [rotation,dy] = part.motion(t);
+    project(part.cloud,t,yaw,.14,29,86,part.x,part.y,rotation,dy);
+  }
+  paintCells();
+}
+
+// El árbol y los personajes comparten la proyección y el búfer de profundidad.
+function project(cloud,t,yaw,tilt=.14,scale=29,base=86,ox=0,oy=0,rotation=0,dy=0) {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const up = Math.sqrt(1-tilt*tilt);
+  const c = Math.cos(rotation), s = Math.sin(rotation);
+  for (const p of cloud) {
+    if (p.start>t) continue;
     let {x,y,z} = p;
-    if (p.duration && time<p.start+p.duration) {
-      const f = (1-(time-p.start)/p.duration)**3;
+    if (p.duration && t<p.start+p.duration) {
+      const f = (1-(t-p.start)/p.duration)**3;
       x += (p.center[0]-x)*f;
       y += (p.center[1]-y)*f;
       z += (p.center[2]-z)*f;
     }
+    if (rotation) {
+      const dx = x-ox;
+      x = ox+c*dx-s*(y-oy);
+      y = oy+s*dx+c*(y-oy);
+    }
+    y += dy;
     const side = x*cos-z*sin;
     const front = x*sin+z*cos;
-    const col = Math.floor(cols/2+side*32);
-    const row = Math.floor(82+(.27*front-.963*y)*32/1.5);
+    const col = Math.floor(cols/2+side*scale);
+    const row = Math.floor(base+(tilt*front-up*y)*scale/1.5);
+    if (col<0 || col>=cols || row<0 || row>=rows) continue;
     const index = row*cols+col;
-    const distance = .963*front+.27*y;
+    const distance = up*front+tilt*y;
     if (distance<=depth[index]) continue;
     depth[index] = distance;
     colors[index] = p.color;
     const light = p.light*(p.color<3 ? 1.02-.19*side : 1);
     chars[index] = Math.min(8,Math.floor(9*light));
   }
+}
+function paintCells() {
+  const cell = unit/32;
   const left = (width-cols*cell)/2;
   const top = (height-rows*cell*1.5)/2;
   for (let i=0; i<depth.length; i++) {
@@ -123,13 +156,15 @@ function resize() {
 
 let pointerX = null;
 canvas.onpointerdown = e => {
-  if (current) return;
+  if (current===1) return;
   canvas.setPointerCapture(e.pointerId);
   pointerX = e.clientX;
 };
 canvas.onpointermove = e => {
   if (pointerX === null) return;
-  angle += (e.clientX-pointerX)*tau/width;
+  const delta = (e.clientX-pointerX)*tau/width;
+  if (current===0) angle += delta;
+  else turn += delta;
   pointerX = e.clientX;
   draw();
 };
@@ -170,7 +205,7 @@ document.querySelector('#replay').onclick = () => {
 document.querySelector('#next').onclick = () => {
   const next = (current+1)%scenes.length;
   time = scenes.slice(0,next).reduce((sum,s) => sum+s[1],0);
-  time += playing ? 0 : next ? 2 : completeAt;
+  time += playing ? 0 : next > 1 ? 8 : next ? 2 : completeAt;
   angle = 0;
   last = performance.now();
   draw();
