@@ -2,15 +2,15 @@
 
 [Ver la animación en GitHub Pages](https://systemsdevelopment2000.github.io/Arbol_Navidad/)
 
-Abre `index.html` en un navegador moderno. El árbol ASCII 3D se forma en unos 14 segundos y gira una vuelta por minuto. Después viene la cuenta regresiva del 5 al 1 sobre la ciudad, con fuegos artificiales para recibir 2027. Le siguen la galleta de jengibre que baila, San Nicolás saludando y dos renos saltando. Cada escena se desvanece a negro y la secuencia vuelve al árbol.
+Abre `index.html` en un navegador moderno. El árbol ASCII 3D se forma en unos 14 segundos y gira una vuelta por minuto. Le siguen la galleta de jengibre, San Nicolás y los renos. Luego se forma «Feliz Navidad» en ASCII 3D. La cuenta regresiva del 5 al 1 sobre la ciudad cierra la secuencia con fuegos artificiales para recibir 2027. Cada escena se desvanece a negro y la secuencia vuelve al árbol.
 
-Los tres personajes se forman por etapas durante unos siete segundos sobre la misma base de nieve del árbol. Arrastra el árbol o los personajes para girarlos en 3D. Los botones permiten reiniciar, pasar a la siguiente escena y pausar o reanudar. Si el sistema solicita movimiento reducido, se muestra el árbol completo en pausa. En pausa puedes avanzar de escena sin activar el movimiento.
+Los tres personajes se forman por etapas durante unos siete segundos sobre la misma base de nieve del árbol. Arrastra el árbol, los personajes o el mensaje para girarlos en 3D. Los botones permiten reiniciar, pasar a la siguiente escena y pausar o reanudar. Si el sistema solicita movimiento reducido, se muestra el árbol completo en pausa. En pausa puedes avanzar de escena sin activar el movimiento.
 
 Pulsa la nota musical para escuchar «Cascabeles» y «Noche de paz» en bucle con sonido de campanas. El botón se ilumina en dorado mientras suena. La música empieza apagada y es independiente de la animación.
 
 Este proyecto es independiente. El navegador dibuja las escenas con Canvas y sintetiza la música con Web Audio, sin servicios externos ni archivos multimedia.
 
-![Vista de la escena final](arbol.png)
+![Vista del árbol](arbol.png)
 
 Para servirlo desde Windows, ejecuta `py -m http.server 3000 --bind 127.0.0.1` en la carpeta del proyecto y abre http://127.0.0.1:3000/.
 

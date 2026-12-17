@@ -6,10 +6,11 @@ let playing = !reduced;
 const completeAt = points.reduce((end,p) => Math.max(end,p.start+p.duration),0);
 const scenes = [
   ['Árbol de Navidad. Arrastra para girarlo.', completeAt+7, tree],
-  ['Cuenta regresiva y fuegos artificiales de 2027', 16, city],
   ['Galleta de jengibre bailando', 14, ginger],
   ['San Nicolás saludando', 14, santa],
-  ['Renos saltando en la nieve', 14, deer]
+  ['Renos saltando en la nieve', 14, deer],
+  ['Feliz Navidad', 11, greeting],
+  ['Cuenta regresiva y fuegos artificiales de 2027', 16, city],
 ];
 const cycle = scenes.reduce((sum,scene) => sum+scene[1],0);
 let current = 0;
@@ -88,7 +89,7 @@ let turn = 0;
 function character(parts,t) {
   flakes();
   depth.fill(-Infinity);
-  const yaw = turn + .47*Math.sin(t*.92);
+  const yaw = turn + (parts === greeting ? .2 : .47)*Math.sin(t*.92);
   project(ground,t+2.55,yaw);
   for (const part of parts) {
     if (t < part.start) continue;
@@ -156,7 +157,7 @@ function resize() {
 
 let pointerX = null;
 canvas.onpointerdown = e => {
-  if (current===1) return;
+  if (scenes[current][2]===city) return;
   canvas.setPointerCapture(e.pointerId);
   pointerX = e.clientX;
 };
@@ -205,7 +206,10 @@ document.querySelector('#replay').onclick = () => {
 document.querySelector('#next').onclick = () => {
   const next = (current+1)%scenes.length;
   time = scenes.slice(0,next).reduce((sum,s) => sum+s[1],0);
-  time += playing ? 0 : next > 1 ? 8 : next ? 2 : completeAt;
+  if (!playing) {
+    const render = scenes[next][2];
+    time += render === tree ? completeAt : render === city ? 2 : 8;
+  }
   angle = 0;
   last = performance.now();
   draw();

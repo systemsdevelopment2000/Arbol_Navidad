@@ -82,11 +82,15 @@ with sync_playwright() as api:
             return Math.abs(time-.01) < 1e-6 && audio.state === 'running';
         }""")
         page.evaluate("draw()")
-        for scene in [1, 2, 3, 4, 0]:
+        assert page.evaluate("scenes.map(s=>s[2]).every((r,i)=>r===[tree,ginger,santa,deer,greeting,city][i])")
+        for scene in [1, 2, 3, 4, 5, 0]:
             page.get_by_role("button", name="Siguiente escena").click()
             assert page.evaluate("current") == scene
             assert page.evaluate("!playing && locate().opacity === 1")
-            if scene >= 2:
+            if scene == 4:
+                expect(canvas).to_have_attribute("aria-label", "Feliz Navidad")
+                assert page.evaluate(" [4,0,5].every(c=>colors.some((v,i)=>v===c && depth[i]>-Infinity))")
+            if 1 <= scene <= 3:
                 assert page.evaluate("""() => {
                     const saved = time;
                     const samples = [0, 1.7, 3.6, 8].map(t => {
@@ -109,8 +113,8 @@ with sync_playwright() as api:
                 page.mouse.move(width*.75, height/2)
                 page.mouse.up()
                 assert front != canvas.evaluate('c => c.toDataURL()')
-        page.evaluate("time = completeAt + 16; draw()")
-        assert page.evaluate("current === 1 && locate().local >= 6")
+        page.evaluate("time = cycle - 7; draw()")
+        assert page.evaluate("current === 5 && locate().local >= 6")
         assert not errors, errors
         print(f'OK {width}x{height}')
         page.close()

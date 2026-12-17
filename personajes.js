@@ -140,3 +140,43 @@ function makeDeer() {
 makeCookie();
 makeSanta();
 makeDeer();
+
+// Letras de cinco columnas. Cada bit encendido genera una esfera en relieve.
+const greeting = [];
+function makeGreeting() {
+  const letters = {
+    F:[31,16,16,30,16,16,16], E:[31,16,16,30,16,16,31],
+    L:[16,16,16,16,16,16,31], I:[31,4,4,4,4,4,31],
+    Z:[31,1,2,4,8,16,31], N:[17,25,25,21,19,19,17],
+    A:[14,17,17,31,17,17,17], V:[17,17,17,17,17,10,4],
+    D:[30,17,17,17,17,17,30]
+  };
+  const shape = part(greeting);
+  function word(text,y,step,color,start) {
+    [...text].forEach((letter,i)=>{
+      letters[letter].forEach((bits,row)=>{
+        for (let col=0;col<5;col++) {
+          if (!(bits & (16>>col))) continue;
+          const x = ((i-(text.length-1)/2)*6+col-2)*step;
+          shape(x,y+(3-row)*step*1.32,0,step*.55,step*.74,.085,color,start+i*.25+row*.045);
+        }
+      });
+    });
+  }
+  word('FELIZ',2.86,.135,4,.55);
+  word('NAVIDAD',1.56,.108,0,2.25);
+  // Estrella y ramitas de acebo.
+  for (let i=0;i<5;i++) {
+    const a = tau*i/5;
+    shape(.13*Math.sin(a),3.91+.13*Math.cos(a),0,.085,.2,.07,4,4.2,-a);
+  }
+  for (const s of [-1,1]) {
+    for (let i=0;i<4;i++) {
+      shape(s*(.27+i*.23),.62+.05*i,0,.19,.074,.065,2,4+i*.15,s*.48);
+      shape(s*(.27+i*.23),.49+.05*i,0,.18,.069,.065,0,4+i*.15,-s*.3);
+    }
+    shape(s*.1,.62,.08,.107,.107,.1,5,4.6);
+  }
+  shape(0,.47,.12,.11,.11,.1,5,4.8);
+}
+makeGreeting();
