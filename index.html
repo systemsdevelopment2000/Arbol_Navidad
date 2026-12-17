@@ -2,21 +2,23 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Feliz Navidad</title>
+<title>Árbol de Navidad · ASCII 3D</title>
 <link rel="icon" href="data:,">
 <style>
-  body {margin:0; color:#ffedc6; background:radial-gradient(ellipse at 50% 48%,#073436,#04131f 58%,#020812); overflow:hidden}
-  canvas {display:block; width:100vw; height:100dvh; touch-action:none; cursor:grab}
-  canvas:active {cursor:grabbing}
-  header {position:absolute; top:79%; width:100%; text-align:center; pointer-events:none}
-  h1 {font:italic clamp(32px,min(12vw,8vh),86px) Georgia,serif; margin:0; text-shadow:0 0 32px #ffbd5766}
-  p {font:11px system-ui; letter-spacing:.22em; text-transform:uppercase; color:#aed5ce}
-  button {position:absolute; top:20px; right:20px; width:46px; height:46px; border:1px solid #ffedc655; border-radius:50%; background:#04131fcc; color:inherit; cursor:pointer}
-  button:hover {background:#214445}
-  svg {vertical-align:middle; fill:currentColor}
+  body { margin:0; background:black; overflow:hidden }
+  canvas { display:block; width:100vw; height:100dvh; touch-action:none; cursor:grab }
+  canvas:active { cursor:grabbing }
+  nav { position:fixed; top:12px; right:12px; display:flex; gap:8px }
+  button { border:1px solid #ffffff38; border-radius:50%; background:#080808bb;
+           width:42px; height:42px; color:#eee; cursor:pointer }
+  button:hover, button:focus-visible { color:#ffcb53; border-color:currentColor }
+  svg { width:18px; vertical-align:middle; fill:currentColor }
 </style>
-<canvas aria-label="Árbol de Navidad de luces con una estrella dorada"></canvas>
-<header><h1>Feliz Navidad</h1><p>Arrastra para girar</p></header>
-<button aria-label="Pausar"><svg width="18" height="18" viewBox="0 0 18 18"><path/></svg></button>
+<canvas aria-label="Árbol navideño en caracteres de colores. Arrastra para girarlo."></canvas>
+<nav aria-label="Animación">
+  <button id="replay" aria-label="Reiniciar" title="Reiniciar"><svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <button id="play"><svg viewBox="0 0 18 18"><path/></svg></button>
+</nav>
+<script src="modelo.js"></script>
 <script src="arbol.js"></script>
 </html>

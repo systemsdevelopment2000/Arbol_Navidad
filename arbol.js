@@ -1,79 +1,81 @@
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
-const button = document.querySelector('button');
-const tau = Math.PI * 2;
-const random = Math.random;
-let width, height, size, angle = 0, time = 0, last = 0;
-let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const button = document.querySelector('#play');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let playing = !reduced;
+let time = reduced ? 14.3 : 0;
+let angle = 0;
+let width, height, unit;
 
-// Reutilizar los halos evita crear miles de degradados en cada cuadro.
-function halo(color) {
-  const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 64;
-  const pen = sprite.getContext('2d');
-  const glow = pen.createRadialGradient(32,32,0,32,32,32);
-  glow.addColorStop(0, '#fffde0');
-  glow.addColorStop(.14, color);
-  glow.addColorStop(.36, color + '55');
-  glow.addColorStop(1, color + '00');
-  pen.fillStyle = glow;
-  pen.fillRect(0,0,64,64);
-  return sprite;
-}
-const gold = halo('#ffb543');
-const snow = halo('#daeaff');
-const colors = ['#20dc99','#68ffcb','#059683','#ff354b','#ffd673'].map(halo);
-const flakes = Array.from({length:220}, () => [random(), random(), 1+random()*4]);
-const lights = Array.from({length:3600}, (_,i) => {
-  const ribbon = i < 950;
-  const y = ribbon ? i/950 : Math.sqrt(random());
-  const phase = ribbon ? y*tau*5 + random()*.14 : random()*tau;
-  const radius = .43*y*(ribbon ? 1.03 : .68+random()*.34);
-  const ornament = random() < .045;
-  const color = ribbon ? gold : colors[ornament ? 3+i%2 : i%3];
-  return {y, phase, radius, color, scale:ribbon ? .022 : ornament ? .045 : .008+random()*.013};
+// Preparar una textura por carácter y luminosidad para reutilizarla en cada cuadro.
+const glyphs = '.:;*+x%#@';
+const atlas = document.createElement('canvas');
+atlas.width = 12*glyphs.length;
+atlas.height = 18*palette.length;
+const pen = atlas.getContext('2d');
+pen.font = 'bold 18px monospace';
+palette.forEach((color,row) => {
+  pen.fillStyle = color;
+  for (let i=0; i<glyphs.length; i++) {
+    pen.globalAlpha = .02+.025*i;
+    pen.fillRect(12*i+1,18*row+1,10,16);
+    pen.globalAlpha = .56+.055*i;
+    pen.fillText(glyphs[i],12*i,18*row+15);
+  }
 });
 
-function dot(sprite,x,y,r,opacity) {
-  ctx.globalAlpha = opacity;
-  ctx.drawImage(sprite,x-r,y-r,2*r,2*r);
-}
+const cols = 148, rows = 96;
+const depth = new Float32Array(cols*rows);
+const colors = new Uint8Array(cols*rows);
+const chars = new Uint8Array(cols*rows);
+const snow = Array.from({length:280}, () => [random(), random(), .02+.05*random()]);
 
 function draw() {
   ctx.clearRect(0,0,width,height);
-  ctx.globalCompositeOperation = 'lighter';
-  for (const [x,y,r] of flakes) {
-    dot(snow,x*width+8*Math.sin(time+x*90),(y*height+time*r*6)%height,r,.6);
+  const cell = unit/32;
+  for (const [x,y,speed] of snow) {
+    const size = cell*(.8+speed*12);
+    ctx.drawImage(atlas,36,54,12,18,x*width+Math.sin(time+x*90)*cell*3,
+                  (y+speed*time)%1*height,size,size*1.5);
   }
-  ctx.save();
-  ctx.translate(width/2, height*.43-size*.5);
-  dot(gold,0,size*1.07,size*.36,.18);
-  for (const [i, light] of lights.entries()) {
-    const a = light.phase + angle;
-    const depth = Math.sin(a);
-    const x = size*light.radius*Math.cos(a);
-    const y = size*(light.y+.18*light.radius*depth);
-    const shimmer = .84+.16*Math.sin(i+time*3);
-    dot(light.color,x,y,size*light.scale,(.62+.37*depth)*shimmer);
+
+  // Proyección ortográfica inclinada con una profundidad por celda ASCII.
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  depth.fill(-Infinity);
+  for (const p of points) {
+    if (p.start>time) continue;
+    let {x,y,z} = p;
+    if (p.duration && time<p.start+p.duration) {
+      const f = (1-(time-p.start)/p.duration)**3;
+      x += (p.center[0]-x)*f;
+      y += (p.center[1]-y)*f;
+      z += (p.center[2]-z)*f;
+    }
+    const side = x*cos-z*sin;
+    const front = x*sin+z*cos;
+    const col = Math.floor(cols/2+side*32);
+    const row = Math.floor(82+(.27*front-.963*y)*32/1.5);
+    const index = row*cols+col;
+    const distance = .963*front+.27*y;
+    if (distance<=depth[index]) continue;
+    depth[index] = distance;
+    colors[index] = p.color;
+    const light = p.light*(p.color<3 ? 1.02-.19*side : 1);
+    chars[index] = Math.min(8,Math.floor(9*light));
   }
-  ctx.globalAlpha = 1;
-  dot(gold,0,0,size*.19,.7+.2*Math.sin(time*2));
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#ffe09a';
-  ctx.beginPath();
-  for (let i=0;i<10;i++) {
-    const a = i*Math.PI/5;
-    const r = size*(i%2 ? .024 : .06);
-    ctx.lineTo(Math.sin(a)*r,-Math.cos(a)*r);
+  const left = (width-cols*cell)/2;
+  const top = (height-rows*cell*1.5)/2;
+  for (let i=0; i<depth.length; i++) {
+    if (depth[i]===-Infinity) continue;
+    ctx.drawImage(atlas,12*chars[i],18*colors[i],12,18,
+      left+(i%cols)*cell,top+Math.floor(i/cols)*1.5*cell,cell,cell*1.5);
   }
-  ctx.fill();
-  ctx.restore();
 }
 
 function resize() {
   width = canvas.clientWidth;
   height = canvas.clientHeight;
-  size = Math.min(height*.56,width*1.02);
+  unit = Math.min(width/4.45,height/4.95);
   const ratio = Math.min(devicePixelRatio,2);
   canvas.width = width*ratio;
   canvas.height = height*ratio;
@@ -94,23 +96,31 @@ canvas.onpointermove = e => {
 };
 canvas.onlostpointercapture = () => pointerX = null;
 
-let frame;
+let frame, last;
 function animate(now) {
-  const delta = Math.min(.06,(now-last)/1000);
-  last = now;
-  time += delta;
-  if (pointerX === null) angle += delta*.34;
-  draw();
+  if (now-last >= 1000/30) {
+    time += (now-last)/1000;
+    last = now;
+    draw();
+  }
   frame = requestAnimationFrame(animate);
 }
 function updatePlayback() {
-  button.setAttribute('aria-label',playing ? 'Pausar' : 'Reproducir');
+  button.title = playing ? 'Pausar' : 'Reproducir';
+  button.setAttribute('aria-label',button.title);
   button.querySelector('path').setAttribute('d',playing ? 'M4 3h3v12H4z M11 3h3v12h-3z' : 'M4 2L16 9 4 16Z');
   cancelAnimationFrame(frame);
+  last = performance.now();
   if (playing) frame = requestAnimationFrame(animate);
 }
 button.onclick = () => {
   playing = !playing;
+  updatePlayback();
+};
+document.querySelector('#replay').onclick = () => {
+  angle = time = 0;
+  playing = true;
+  draw();
   updatePlayback();
 };
 window.addEventListener('resize',resize);

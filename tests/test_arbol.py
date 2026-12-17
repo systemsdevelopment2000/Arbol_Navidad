@@ -13,7 +13,7 @@ with sync_playwright() as api:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url)
-        expect(page.get_by_role("heading", name="Feliz Navidad")).to_be_visible()
+        expect(page).to_have_title("Árbol de Navidad · ASCII 3D")
         canvas = page.locator('canvas')
         assert canvas.evaluate("""c => c.getContext('2d').getImageData(
           c.width/2-50,c.height*.5,100,100).data.filter((v,i)=>i%4===3 && v>80).length > 100""")
@@ -24,11 +24,26 @@ with sync_playwright() as api:
         page.mouse.up()
         assert initial != canvas.evaluate('c => c.toDataURL()')
         page.get_by_role('button', name='Reproducir').click()
-        page.wait_for_function("time > 0.1", timeout=5000)
+        page.wait_for_function("time > 14.4", timeout=5000)
         page.get_by_role('button', name='Pausar').click()
         paused = canvas.evaluate('c => c.toDataURL()')
         page.wait_for_timeout(150)
         assert paused == canvas.evaluate('c => c.toDataURL()')
+        page.get_by_role('button', name='Reiniciar').click()
+        page.wait_for_function('time > 0 && time < 1')
+        page.get_by_role('button', name='Pausar').click()
+        # Muestrear las celdas visibles a lo largo de la secuencia.
+        stages = page.evaluate("""() => [0, 2, 3.4, 4.1, 6, 14.3].map(t => {
+            time = t;
+            draw();
+            return Array.from(new Set(colors.filter((_,i) => depth[i] > -Infinity)));
+        })""")
+        assert stages[0] == []
+        assert 0 in stages[1] and 3 not in stages[1]
+        assert 3 in stages[2] and 4 not in stages[2]
+        assert 4 in stages[3] and 6 not in stages[3]
+        assert 6 in stages[4] and 5 in stages[4]
+        assert {7,8,9}.issubset(stages[5])
         assert not errors, errors
         print(f'OK {width}x{height}')
         page.close()
