@@ -30,6 +30,20 @@ with sync_playwright() as api:
         music.click()
         expect(music).to_have_attribute("aria-pressed", "true")
         assert page.evaluate("audio.state === 'running'")
+        # Espacio debe funcionar incluso con el foco en Música y al mantenerlo pulsado.
+        loop = page.locator('#loop')
+        music.focus()
+        page.keyboard.down('Space')
+        page.keyboard.down('Space')
+        page.keyboard.up('Space')
+        expect(loop).to_have_attribute('aria-pressed', 'true')
+        assert page.evaluate("audio.state === 'running' && !playing")
+        loop.click()
+        expect(loop).to_have_attribute('aria-pressed', 'false')
+        page.get_by_role('button', name='Pantalla completa', exact=True).click()
+        page.wait_for_function('document.fullscreenElement === document.documentElement')
+        page.get_by_role('button', name='Salir de pantalla completa').click()
+        page.wait_for_function('!document.fullscreenElement')
         initial = canvas.evaluate('c => c.toDataURL()')
         page.mouse.move(width/2, height/2)
         page.mouse.down()
@@ -115,6 +129,26 @@ with sync_playwright() as api:
                 assert front != canvas.evaluate('c => c.toDataURL()')
         page.evaluate("time = cycle - 7; draw()")
         assert page.evaluate("current === 5 && locate().local >= 6")
+        for i in range(6):
+            page.evaluate("i => {time = starts[i]+2; draw()}", i)
+            page.keyboard.press('Space')
+            page.evaluate("advance(scenes[current][1]*2+.25); draw()")
+            assert page.evaluate("current") == i
+            assert abs(page.evaluate("locate().local") - 2.25) < .001
+            page.keyboard.press('Space')
+            assert abs(page.evaluate("locate().local") - 2.25) < .001
+            page.evaluate("advance(scenes[current][1]-2); draw()")
+            assert page.evaluate("current") == (i+1)%6
+        page.locator('#play').click()
+        page.keyboard.press('Space')
+        page.evaluate("time = starts[1]-.05")
+        page.wait_for_function("current === 0 && time < 1")
+        assert page.evaluate("playing && repeating && audio.state === 'running'")
+        page.locator('#next').click()
+        assert page.evaluate("current === 1 && !repeating")
+        loop.click()
+        page.locator('#replay').click()
+        assert page.evaluate("current === 0 && !repeating && audio.state === 'running'")
         assert not errors, errors
         print(f'OK {width}x{height}')
         page.close()

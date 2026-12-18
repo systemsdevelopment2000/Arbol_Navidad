@@ -12,14 +12,14 @@ const scenes = [
   ['Feliz Navidad', 11, greeting],
   ['Cuenta regresiva y fuegos artificiales de 2027', 16, city],
 ];
-const cycle = scenes.reduce((sum,scene) => sum+scene[1],0);
+const starts = [0];
+for (const [,duration] of scenes) starts.push(starts.at(-1)+duration);
+const cycle = starts.at(-1);
 let current = 0;
 function locate() {
-  let local = time;
   current = 0;
-  while (current < scenes.length-1 && local >= scenes[current][1]) {
-    local -= scenes[current++][1];
-  }
+  while (current < scenes.length-1 && time >= starts[current+1]) current++;
+  const local = time-starts[current];
   const [name,duration,render] = scenes[current];
   const f = Math.max(0,Math.min(1,(local-(current ? 0 : 1))/1.2,(duration-local)/1.2));
   return {name,render,local,opacity:f*f*(3-2*f)};
@@ -171,8 +171,25 @@ canvas.onpointermove = e => {
 };
 canvas.onlostpointercapture = () => pointerX = null;
 
+const loopButton = document.querySelector('#loop');
+let repeating = false;
+function setRepeat(enabled) {
+  repeating = enabled;
+  loopButton.setAttribute('aria-pressed',String(enabled));
+  loopButton.title = enabled ? 'Volver a todas las escenas (Espacio)' : 'Repetir escena (Espacio)';
+}
+loopButton.onclick = () => setRepeat(!repeating);
+window.addEventListener('keydown',event => {
+  if (event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey) return;
+  // Evitar que Espacio también active el último botón pulsado, por ejemplo Música.
+  event.preventDefault();
+  if (!event.repeat) setRepeat(!repeating);
+});
+
 function advance(seconds) {
-  time = (time + seconds) % cycle;
+  const start = repeating ? starts[current] : 0;
+  const duration = repeating ? scenes[current][1] : cycle;
+  time = start + (time-start+seconds) % duration;
   if (pointerX === null) angle = (angle + seconds*tau/60) % tau;
 }
 
@@ -198,14 +215,16 @@ button.onclick = () => {
   updatePlayback();
 };
 document.querySelector('#replay').onclick = () => {
+  setRepeat(false);
   angle = time = 0;
   playing = true;
   draw();
   updatePlayback();
 };
 document.querySelector('#next').onclick = () => {
+  setRepeat(false);
   const next = (current+1)%scenes.length;
-  time = scenes.slice(0,next).reduce((sum,s) => sum+s[1],0);
+  time = starts[next];
   if (!playing) {
     const render = scenes[next][2];
     time += render === tree ? completeAt : render === city ? 2 : 8;
@@ -214,6 +233,35 @@ document.querySelector('#next').onclick = () => {
   last = performance.now();
   draw();
 };
+const fullscreen = document.querySelector('#fullscreen');
+const root = document.documentElement;
+const enterFull = root.requestFullscreen || root.webkitRequestFullscreen;
+const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+function isFull() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+function updateFullscreen() {
+  const active = isFull();
+  fullscreen.title = active ? 'Salir de pantalla completa' : 'Pantalla completa';
+  fullscreen.setAttribute('aria-label',fullscreen.title);
+  fullscreen.querySelector('path').setAttribute('d',active
+    ? 'M2 9h7V2m6 0v7h7M2 15h7v7m6 0v-7h7'
+    : 'M3 10V3h7m4 0h7v7M3 14v7h7m4 0h7v-7');
+}
+if (enterFull && exitFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+  fullscreen.hidden = false;
+  updateFullscreen();
+  document.addEventListener('fullscreenchange',updateFullscreen);
+  document.addEventListener('webkitfullscreenchange',updateFullscreen);
+  fullscreen.onclick = async () => {
+    try {
+      if (isFull()) await exitFull.call(document);
+      else await enterFull.call(root);
+    } catch {
+      fullscreen.title = 'El navegador bloqueó la pantalla completa. Pulsa para reintentar';
+    }
+  };
+}
 window.addEventListener('resize',resize);
 resize();
 updatePlayback();
